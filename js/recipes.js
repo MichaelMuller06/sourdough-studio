@@ -1,0 +1,24 @@
+/* Recipes tab: add-in variations scaled to the current formula. */
+/* ---------- recipes ---------- */
+const RC=[
+ {n:'Jalapeño cheddar',k:'Savory',c:['#f2a93b','#3e8e3e','#f6d36b'],a:[['Sharp cheddar, cubed',20],['Pickled jalapeños, drained',8]],w:'Laminate in after the first set of folds.',t:'Cubes, not shreds: they melt into pockets instead of disappearing. Pat the jalapeños very dry.'},
+ {n:'Kalamata and rosemary',k:'Savory',c:['#4b2a3f','#6a8f4e'],a:[['Kalamata olives, halved',15],['Fresh rosemary, chopped',1]],w:'Laminate in after the first set of folds.',t:'Olives are salty, so drop the salt to about 1.8%.'},
+ {n:'Roasted garlic and parmesan',k:'Savory',c:['#f0d9a0','#e8c45a'],a:[['Roasted garlic cloves',8],['Parmesan, grated',10]],w:'Garlic during lamination; dust extra parmesan in the banneton.',t:'Roast whole heads at 400°F for 40 minutes, wrapped in foil with a little oil.'},
+ {n:'Sun-dried tomato and basil',k:'Savory',c:['#b3311f','#3f7a3a'],a:[['Oil-packed sun-dried tomatoes',12],['Dried basil',1]],w:'Laminate in after the first set of folds.',t:'Blot the oil off; too much fat slows the rise.'},
+ {n:'Everything bagel crust',k:'Savory',c:['#2a2018','#efe6d2','#c98a3a'],a:[['Everything seasoning, in dough',1],['Everything seasoning, crust',3]],w:'Roll the shaped loaf on a damp towel, then in seasoning, before the banneton.',t:'Skip the rice flour on top so the seeds stick.'},
+ {n:'Deli rye with caraway',k:'Savory',c:['#7a5a3a','#3b2b1d'],a:[['Swap flour for rye',20],['Caraway seeds',1.5],['Extra water',3]],w:'Add caraway at the mix.',t:'Rye ferments faster and gets sticky. Shorten bulk and handle it with wet hands.'},
+ {n:'Cinnamon raisin swirl',k:'Sweet',c:['#4a2416','#b5652c','#e7c08a'],a:[['Raisins, soaked',20],['Cinnamon',1.5],['Sugar',6]],w:'Raisins at the first fold; sprinkle cinnamon sugar on the dough before shaping and roll it up.',t:'Soak raisins 15 minutes so they don’t steal water from the dough.'},
+ {n:'Chocolate cherry',k:'Sweet',c:['#3a1f14','#9b1b30','#6b3b20'],a:[['Dark chocolate chunks',15],['Dried cherries',12],['Cocoa powder',3]],w:'Cocoa at the mix (add 3% more water). Chunks and cherries at lamination.',t:'Bake at 450°F rather than 500°F so the chocolate doesn’t scorch on the crust.'},
+ {n:'Cranberry walnut',k:'Sweet',c:['#a3192c','#8a5a32'],a:[['Dried cranberries',15],['Toasted walnuts',15]],w:'Laminate in after the first set of folds.',t:'Toast walnuts 8 minutes at 350°F. It’s the difference between good and great.'},
+ {n:'Honey oat',k:'Sweet',c:['#e3c27a','#c8913a'],a:[['Rolled oats',15],['Water to soak oats',15],['Honey',5]],w:'Soak oats overnight; add with honey at the mix.',t:'Roll the shaped loaf in oats for a pretty crust.'},
+ {n:'Discard crackers',k:'Discard',fix:true,c:['#e9cf95','#6a8f4e','#2a2018'],a:[['Sourdough discard','240 g'],['Melted butter or olive oil','60 g'],['Dried herbs','2 tsp'],['Flaky salt','to top']],w:'Spread paper-thin on parchment, score into squares, bake 325°F for 40 to 50 minutes.',t:'Rotate the pan halfway. Pull them when the centers are golden, not just the edges.'},
+ {n:'Discard pancakes',k:'Discard',fix:true,c:['#f0c879','#8a4a20'],a:[['Sourdough discard','240 g'],['Egg','1'],['Sugar','15 g'],['Baking soda','½ tsp'],['Melted butter','30 g'],['Salt','pinch']],w:'Whisk everything, rest 5 minutes until bubbly, then cook on a buttered pan.',t:'The baking soda reacts with the acid in the discard. That’s the fluff.'}];
+let rKind=store.get('ss.rkind','All');
+function sliceSvg(r,seed){const R=rng(seed);let d='';for(let i=0;i<34;i++)d+=`<ellipse cx="${R()*300}" cy="${12+R()*76}" rx="${3+R()*7}" ry="${2+R()*5}" fill="${r.c[i%r.c.length]}" opacity=".9"/>`;return `<svg viewBox="0 0 300 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="96" fill="#f3e2c0"/>${d}</svg>`}
+function renderRecipes(){
+  const fl=Math.round(calcN().flour)||500;
+  $('#r-lede').textContent=`Amounts are scaled to the ${fl} g of flour in your Dough tab, using baker's percentages. Change the formula there and these follow.`;
+  $('#r-chips').innerHTML=['All','Savory','Sweet','Discard'].map(k=>`<button data-k="${k}" aria-pressed="${k===rKind}">${k}</button>`).join('');
+  $('#r-cards').innerHTML=RC.filter(r=>rKind==='All'||r.k===rKind).map(r=>`<article class="rc"><div class="slice">${sliceSvg(r,hash(r.n))}</div><div class="body"><span class="kind">${r.k}</span><h3>${r.n}</h3><ul>${r.a.map(a=>`<li><span>${a[0]}</span><b>${r.fix?a[1]:Math.round(fl*a[1]/100)+' g'}${r.fix?'':` <span class="small">${a[1]}%</span>`}</b></li>`).join('')}</ul><div class="when">${r.w}</div><div class="tip">${r.t}</div></div></article>`).join('');
+}
+$('#r-chips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;rKind=b.dataset.k;store.set('ss.rkind',rKind);renderRecipes()};
