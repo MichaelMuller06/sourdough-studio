@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santiago's Sourdough Studio</title>
+<meta name="claude:search" content="A mobile-friendly sourdough baking companion app with a baker's percentage and hydration calculator, stretch-and-fold and proofing timers, a crumb log for rating each loaf, a recipe tab of add-in variations scaled to your flour, and a catch-the-ingredients mini game with a high score. Warm crust-brown and wheat-gold styling with a drawn dough ball and banneton-style timer dial. Works like a home-screen web app or PWA.">
+<meta name="theme-color" content="#6b3414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sourdough">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and a gift: warm, playful, but the tools stay clear and exact
+   IDEA a baker's bench: crust-brown band, flour-dusted surfaces, a banneton for the timer
+   PICTURE per tab the working thing: a drawn dough ball that slumps as hydration rises; a banneton dial that fills; crumb slices on each log card
+   COLOUR crust brown band, flour-white ground, wheat gold working colour, tomato red for alarms and the score
+   TYPE Baloo 2 (rounded bakery lettering) + Nunito
+   LAYOUT laptop: band with tabs, two-column tool under it; phone: title, picture, controls, tabs in a bottom bar */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf8,#1a120c);--ink:light-dark(#2b1a10,#f6eadb);--muted:light-dark(#76604f,#bba691);--crust:light-dark(#6b3414,#2c170a);--crust2:light-dark(#8a4a20,#4a2912);--on:#fff3e0;--wheat:light-dark(#e09a2d,#f2b552);--wheatsoft:light-dark(#fbe7c4,#3b2814);--card:light-dark(#ffffff,#241910);--soft:light-dark(#f8efe1,#2b1e13);--line:light-dark(#eadac3,#40301f);--red:light-dark(#d2412a,#ff7b5f);--dough:light-dark(#f3dfb8,#e6cfa2);--ok:light-dark(#3f7d3a,#8bcf7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100%}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,5vw,42px)}
+h3{font-size:21px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--wheat);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+header{background:var(--crust);color:var(--on);background-image:radial-gradient(circle at 20% 30%,rgba(255,240,215,.08) 1.5px,transparent 2px),radial-gradient(circle at 70% 80%,rgba(255,240,215,.06) 1px,transparent 1.5px);background-size:23px 19px,31px 27px;padding-top:env(safe-area-inset-top,0px)}
+.top{display:flex;align-items:center;gap:14px;padding-block:16px 12px;flex-wrap:wrap}
+.top svg{width:52px;height:52px;flex:none}
+.top h1{font-size:clamp(26px,4.4vw,38px);flex:1 1 14em}
+.chip{background:rgba(255,243,224,.14);border:1px solid rgba(255,243,224,.28);border-radius:99px;padding:6px 14px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip[hidden]{display:none}
+.tabs{display:flex;gap:4px;padding-bottom:0}
+.tabs a{color:var(--on);text-decoration:none;font-weight:800;padding:11px 16px 12px;border-radius:14px 14px 0 0;display:flex;align-items:center;gap:8px;min-height:44px;opacity:.85}
+.tabs a svg{width:20px;height:20px;flex:none}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a:hover{opacity:1}
+main{padding-block:26px 40px}
+.view[hidden]{display:none}
+.lede{color:var(--muted);margin:6px 0 18px;max-width:62ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
+input[type=number],input[type=text],input[type=date],select,textarea{font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 12px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.unit{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.unit input{border:0;background:transparent;min-width:0}
+.unit span{padding-right:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
+.btn{border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:800;background:var(--wheat);color:#2b1a10}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.dark{background:var(--crust2);color:var(--on)}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sec{font-weight:800;font-size:14px;color:var(--muted);margin:16px 0 8px}
+/* calculator */
+.dough{display:grid;grid-template-rows:auto minmax(0,1fr);background:linear-gradient(var(--wheatsoft),var(--soft));border-radius:24px;overflow:hidden;min-height:430px}
+.big{padding:20px 22px 0}
+.big b{font-family:"Baloo 2",sans-serif;font-size:clamp(64px,11vw,104px);line-height:.9;color:light-dark(#8a4a20,#f2b552);display:block}
+.big span{font-weight:800}
+.big p{margin:4px 0 0;color:var(--muted);max-width:32ch}
+.fig{position:relative;min-height:240px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--soft);border-radius:14px;padding:10px 12px}
+.stat small{display:block;color:var(--muted);font-weight:700;font-size:13px}
+.stat strong{font-size:22px;white-space:nowrap;font-family:"Baloo 2",sans-serif}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted)}
+td.n,th.n{text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--wheat);height:44px}
+.target{background:var(--soft);border-radius:16px;padding:12px 14px;margin-top:14px}
+.target output{font-weight:800;white-space:nowrap}
+/* timers */
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.dialbox{display:grid;place-items:center;gap:14px;background:linear-gradient(var(--wheatsoft),var(--soft));border-radius:24px;padding:22px 16px}
+.dial{--p:0;width:min(300px,76vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--wheat) calc(var(--p)*1turn),transparent 0),repeating-radial-gradient(circle,#c99a5e 0 9px,#a8743d 9px 12px);box-shadow:inset 0 0 0 10px #8a5a2b,0 10px 0 -2px rgba(80,40,10,.25);transition:--p .4s}
+.dial .in{width:70%;aspect-ratio:1;border-radius:50%;background:var(--dough);display:grid;place-content:center;text-align:center;color:#3a2412;box-shadow:inset 0 -10px 18px rgba(150,100,40,.25)}
+.dial .in b{font-family:"Baloo 2",sans-serif;font-size:clamp(44px,12vw,60px);line-height:1;font-variant-numeric:tabular-nums}
+.dial .in span{font-weight:800;font-size:14px}
+.dial.ring .in{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.folds{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.fold{width:44px;height:44px;border-radius:50%;border:2px dashed var(--muted);background:transparent;font-weight:800}
+.fold.on{background:var(--crust2);color:var(--on);border-style:solid;border-color:var(--wheat)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:20px}
+.step output{min-width:4.5em;text-align:center;font-weight:800;white-space:nowrap}
+.tlist{display:grid;gap:10px;margin-top:12px}
+.tim{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--soft);border-radius:14px;padding:10px 12px}
+.tim b{font-family:"Baloo 2",sans-serif;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tim .bar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.tim .bar i{display:block;height:100%;background:var(--wheat)}
+.tim.done{background:color-mix(in srgb,var(--red) 18%,var(--soft))}
+.tim.done b{color:var(--red)}
+.empty{color:var(--muted);padding:12px;border:1.5px dashed var(--line);border-radius:14px;text-align:center}
+#alarm{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:50;background:var(--red);color:#fff;border-radius:20px;padding:12px 14px 12px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);width:min(520px,calc(100vw - 24px))}
+#alarm[hidden]{display:none}
+#alarm div{flex:1}
+#alarm strong{font-family:"Baloo 2",sans-serif;font-size:22px;display:block;line-height:1.1}
+/* log */
+.logtop{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.card .slice{background:var(--wheatsoft);height:120px;display:grid;place-items:center;position:relative}
+.card .slice svg{height:108px;width:auto}
+.tag{position:absolute;left:10px;top:10px;background:var(--card);border-radius:99px;font-size:13px;font-weight:800;padding:2px 10px;color:var(--muted)}
+.card .body{padding:14px 16px 16px;display:grid;gap:8px;flex:1}
+.card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.card dt{font-size:13px;color:var(--muted);font-weight:700}
+.card dd{margin:0;font-weight:800;white-space:nowrap}
+.card p{margin:0}
+.loaves{display:inline-flex;gap:2px;vertical-align:middle}
+.loaves svg{width:24px;height:18px}
+.rate{display:flex;gap:4px}
+.rate button{border:0;background:transparent;padding:4px;min-height:44px;min-width:44px}
+.rate svg{width:34px;height:26px}
+dialog{border:0;border-radius:24px;padding:0;width:min(620px,calc(100vw - 20px));background:var(--card);color:var(--ink);max-height:calc(100dvh - 20px)}
+dialog::backdrop{background:rgba(30,15,5,.55)}
+dialog form{padding:20px;display:grid;gap:12px}
+details.panel summary{font-weight:800;cursor:pointer;min-height:32px}
+/* recipes */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chips button{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:800}
+.chips button[aria-pressed=true]{background:var(--crust2);border-color:var(--crust2);color:var(--on)}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.rc .slice{height:96px;background:var(--wheatsoft)}
+.rc .slice svg{width:100%;height:100%;display:block}
+.rc .body{padding:14px 16px 16px;display:grid;gap:8px}
+.rc ul{margin:0;padding:0;list-style:none}
+.rc li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line);padding:3px 0}
+.rc li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc .when{font-size:14px;background:var(--soft);border-radius:10px;padding:6px 10px}
+.rc .tip{font-size:14px;color:var(--muted)}
+.kind{font-size:13px;font-weight:800;color:light-dark(#8a4a20,#f2b552)}
+/* game */
+.gwrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+#cv{display:block;border-radius:22px;touch-action:none;box-shadow:0 0 0 8px var(--crust2);background:#f7e6c8;user-select:none;-webkit-user-select:none}
+.gside{display:grid;gap:14px;max-width:420px}
+.legend{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.legend li{display:flex;gap:10px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:50%;flex:none}
+#l-stats{grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 10px 8px 18px;display:flex;gap:10px;align-items:center;z-index:40;font-weight:700;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}
+.small{font-size:13px;color:var(--muted)}
+@media(max-width:860px){.gwrap{grid-template-columns:minmax(0,1fr);justify-items:center}.gside{max-width:none;width:100%}}
+@media(max-width:760px){
+.grid2,.tgrid{grid-template-columns:minmax(0,1fr)}
+.dough{min-height:360px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--crust);justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.18)}
+.tabs a{flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;border-radius:12px;flex:1;text-align:center}
+.tabs a[aria-current=page]{background:rgba(255,243,224,.16);color:var(--on)}
+main{padding-bottom:110px}
+.top{padding-block:12px 14px}
+.top svg{width:42px;height:42px}
+}
+@media(max-width:600px){table{font-size:14px}.card dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="52" rx="26" ry="6" fill="rgba(0,0,0,.25)"/><path d="M6 44C6 24 18 12 32 12s26 12 26 32c0 5-6 8-26 8S6 49 6 44z" fill="#d9903f"/><path d="M10 42C11 26 20 16 32 16c-9 4-16 13-17 27z" fill="#f2c27a"/><path d="M20 22c8 4 16 14 18 28M30 18c7 5 13 15 14 27" stroke="#fbe7c4" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <h1>Santiago's Sourdough Studio</h1>
+    <a class="chip" id="hchip" href="#timers" hidden style="color:inherit;text-decoration:none"></a>
+  </div>
+  <nav class="wrap tabs" aria-label="Sections">
+    <a href="#calc" data-t="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 19L19 5"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>Hydration</a>
+    <a href="#timers" data-t="timers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Timers</a>
+    <a href="#log" data-t="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c0-7 3.5-12 8-12s8 5 8 12H4z"/><circle cx="9" cy="14" r="1.2"/><circle cx="14" cy="12" r="1.6"/><circle cx="15.5" cy="16" r="1"/></svg>Crumb log</a>
+    <a href="#recipes" data-t="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>Recipes</a>
+    <a href="#game" data-t="game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4h10v3a5 5 0 0 1 2 4v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a5 5 0 0 1 2-4z"/><path d="M5 13h14"/><circle cx="10" cy="16.5" r="1"/><circle cx="14" cy="15.5" r="1.2"/></svg>Game</a>
+  </nav>
+</header>
+
+<div id="alarm" role="alert" hidden><div><strong id="al-t"></strong><span id="al-s"></span></div><button class="btn sm" id="al-x" style="background:#fff;color:#2b1a10">Got it</button></div>
+<div id="toast" hidden><span id="toast-t"></span><button class="btn sm" id="toast-b">Undo</button></div>
+
+<main class="wrap">
+<!-- HYDRATION -->
+<section class="view" id="v-calc">
+  <div class="grid2">
+    <div class="dough">
+      <div class="big"><b id="hyd-big">73%</b><span>true hydration</span><p id="hyd-word"></p></div>
+      <div class="fig"><svg id="dough" role="img" aria-label="Dough ball that spreads out as hydration goes up"></svg></div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:30px">Dough formula</h2>
+      <p class="small" style="margin:4px 0 12px">Counts the flour and water hiding in your starter.</p>
+      <div class="row" id="presets"></div>
+      <p class="sec">Flour</p>
+      <div class="fields">
+        <label class="f">Bread flour<span class="unit"><input type="number" id="c-bread" inputmode="decimal" min="0"><span>g</span></span></label>
+        <label class="f">Whole wheat<span class="unit"><input type="number" id="c-ww" inputmode="decimal" min="0"><span>g</span></span></label>
+        <label class="f">Rye<span class="unit"><input type="number" id="c-rye" inputmode="decimal" min="0"><span>g</span></span></label>
+      </div>
+      <p class="sec">Everything else</p>
+      <div class="fields">
+        <label class="f">Water<span class="unit"><input type="number" id="c-water" inputmode="decimal" min="0"><span>g</span></span></label>
+        <label class="f">Starter<span class="unit"><input type="number" id="c-starter" inputmode="decimal" min="0"><span>g</span></span></label>
+        <label class="f">Starter hydration<span class="unit"><input type="number" id="c-sh" inputmode="decimal" min="0"><span>%</span></span></label>
+        <label class="f">Salt<span class="unit"><input type="number" id="c-salt" inputmode="decimal" min="0" step="0.5"><span>g</span></span></label>
+      </div>
+      <div class="target">
+        <label class="f" for="c-target">Aim for a hydration: <output id="t-out"></output></label>
+        <input type="range" id="c-target" min="60" max="95" step="1" value="78">
+        <div class="row" style="justify-content:space-between"><span>Water needed: <output id="t-water"></output></span><button class="btn sm dark" id="t-use">Use this water</button></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost sm" data-scale="0.5">Halve</button>
+        <button class="btn ghost sm" data-scale="2">Double</button>
+        <button class="btn sm" id="c-log" style="margin-left:auto">Log this bake</button>
+      </div>
+    </div>
+  </div>
+  <div class="stats" id="c-stats"></div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Baker's percentages</h3>
+    <p class="small" style="margin:2px 0 8px">Each ingredient as a share of the flour you add, the way bakers write formulas.</p>
+    <div class="scroll"><table><thead><tr><th>Ingredient</th><th class="n">Grams</th><th class="n">Baker's %</th></tr></thead><tbody id="c-table"></tbody></table></div>
+  </div>
+</section>
+
+<!-- TIMERS -->
+<section class="view" id="v-timers" hidden>
+  <div class="tgrid">
+    <div class="dialbox">
+      <div class="dial" id="dial"><div class="in"><span id="d-top">Next: set 1</span><b id="d-time">30:00</b><span id="d-sub">ready</span></div></div>
+      <div class="folds" id="folds"></div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:30px">Stretch and folds</h2>
+      <p class="small" style="margin:4px 0 14px">Start after mixing. When it rings, do the set and tap "Fold done" to start the next one.</p>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><span style="font-weight:800">Sets</span><div class="step"><button data-st="sets" data-d="-1" aria-label="Fewer sets">−</button><output id="o-sets"></output><button data-st="sets" data-d="1" aria-label="More sets">+</button></div></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:14px"><span style="font-weight:800">Every</span><div class="step"><button data-st="interval" data-d="-5" aria-label="Shorter interval">−</button><output id="o-int"></output><button data-st="interval" data-d="5" aria-label="Longer interval">+</button></div></div>
+      <div class="row">
+        <button class="btn" id="sf-go">Start</button>
+        <button class="btn dark" id="sf-fold">Fold done</button>
+        <button class="btn ghost" id="sf-reset">Reset</button>
+      </div>
+      <p class="sec">Bulk ferment</p>
+      <div class="stat" style="display:grid;gap:6px">
+        <strong id="bulk-el" style="font-size:26px">Not started</strong>
+        <span id="bulk-since" class="small"></span>
+        <div class="row" style="gap:10px">
+          <label class="f" style="flex:1 1 8em">Dough temp<span class="unit"><input type="number" id="b-temp" inputmode="decimal"><select id="b-unit" style="border:0;min-height:40px;width:auto;background:transparent"><option>°F</option><option>°C</option></select></span></label>
+          <button class="btn ghost sm" id="bulk-btn" style="align-self:end">Start bulk clock</button>
+        </div>
+        <span id="bulk-est"></span>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:20px">
+    <h3>Quick timers</h3>
+    <div class="row" id="qt-pre" style="margin-top:10px"></div>
+    <form class="row" id="qt-form" style="margin-top:10px">
+      <input type="text" id="qt-name" placeholder="Timer name" style="flex:2 1 10em" aria-label="Timer name">
+      <span class="unit" style="flex:1 1 7em"><input type="number" id="qt-min" min="1" value="15" aria-label="Minutes" inputmode="numeric"><span>min</span></span>
+      <button class="btn dark">Add</button>
+    </form>
+    <div class="tlist" id="qt-list"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost sm" id="wake">Keep screen on</button>
+      <button class="btn ghost sm" id="notif" hidden>Allow notifications</button>
+      <span class="small">Alarms ring while the app is open. Keep the screen on during a bake so you don't miss one.</span>
+    </div>
+  </div>
+</section>
+
+<!-- LOG -->
+<section class="view" id="v-log" hidden>
+  <div class="logtop">
+    <div><h2>Crumb log</h2><p class="lede" style="margin-bottom:0">Every loaf, what went into it and how it came out.</p></div>
+    <button class="btn" id="l-new">New bake</button>
+  </div>
+  <div class="stats" id="l-stats" style="margin:0 0 16px"></div>
+  <div class="row" style="margin-bottom:16px">
+    <input type="text" id="l-q" placeholder="Search notes, flours, names" style="flex:2 1 14em" aria-label="Search the log">
+    <select id="l-sort" style="flex:1 1 10em" aria-label="Sort"><option value="new">Newest first</option><option value="rate">Best rated</option><option value="hyd">Highest hydration</option></select>
+  </div>
+  <p class="small" id="l-exnote" hidden>The loaves marked "Example" are samples. <button class="btn ghost sm" id="l-clear">Clear examples</button></p>
+  <div class="cards" id="l-cards"></div>
+  <details class="panel" style="margin-top:20px">
+    <summary>Back up or restore the log</summary>
+    <p class="small">The log lives on this device. Copy a backup now and then, and paste it back here on a new phone.</p>
+    <div class="row"><button class="btn sm dark" id="bk-copy">Copy backup</button><button class="btn sm ghost" id="bk-load">Restore from pasted text</button></div>
+    <textarea id="bk-text" style="margin-top:10px" placeholder="Paste a backup here" aria-label="Backup text"></textarea>
+  </details>
+</section>
+
+<!-- RECIPES -->
+<section class="view" id="v-recipes" hidden>
+  <h2>Add-ins and variations</h2>
+  <p class="lede" id="r-lede"></p>
+  <div class="chips" id="r-chips"></div>
+  <div class="rcards" id="r-cards"></div>
+</section>
+
+<!-- GAME -->
+<section class="view" id="v-game" hidden>
+  <div class="gwrap">
+    <canvas id="cv" width="360" height="540" aria-label="Feed the Starter game"></canvas>
+    <div class="gside">
+      <h2>Feed the Starter</h2>
+      <p style="margin:0">Slide the jar to catch what your starter needs. Fill the jar to the top for a bubbly bonus. Three bad catches and it's over.</p>
+      <ul class="legend">
+        <li><i style="background:#f3ead9;border:2px solid #c9a46a"></i>Flour sack, 1 point</li>
+        <li><i style="background:#4aa3df"></i>Water drop, 1 point</li>
+        <li><i style="background:#f0b232"></i>Golden wheat, 5 points</li>
+        <li><i style="background:#3a2a20"></i>Fruit fly, lose a loaf</li>
+        <li><i style="background:#6fae4f"></i>Mold, lose a loaf</li>
+      </ul>
+      <div class="stats" style="margin:0"><div class="stat"><small>High score</small><strong id="g-best">0</strong></div><div class="stat"><small>Games played</small><strong id="g-plays">0</strong></div></div>
+      <label class="f">Your starter's name<input type="text" id="g-name" maxlength="18"></label>
+      <p class="small">Drag or tap to move the jar. On a keyboard, arrow keys move and space pauses.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <form id="l-form" method="dialog">
+    <h3 id="f-title" style="font-size:28px">New bake</h3>
+    <div class="fields">
+      <label class="f">Loaf name<input type="text" id="f-name" required></label>
+      <label class="f">Bake date<input type="date" id="f-date"></label>
+    </div>
+    <label class="f">Flour mix<input type="text" id="f-flours" placeholder="80% bread, 20% whole wheat"></label>
+    <div class="fields">
+      <label class="f">Hydration<span class="unit"><input type="number" id="f-hyd" inputmode="decimal"><span>%</span></span></label>
+      <label class="f">Starter<span class="unit"><input type="number" id="f-inoc" inputmode="decimal"><span>%</span></span></label>
+      <label class="f">Bulk ferment<span class="unit"><input type="number" id="f-bulk" step="0.25" inputmode="decimal"><span>h</span></span></label>
+      <label class="f">Cold proof<span class="unit"><input type="number" id="f-proof" step="0.5" inputmode="decimal"><span>h</span></span></label>
+    </div>
+    <label class="f">Bake<input type="text" id="f-temp" placeholder="500°F lid on 20 min, 450°F lid off 25 min"></label>
+    <div><span style="font-weight:700;font-size:14px">Rating</span><div class="rate" id="f-rate"></div></div>
+    <label class="f">Crumb notes<textarea id="f-notes" placeholder="Oven spring, ear, crumb, crust, what to change next time"></textarea></label>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="f-cancel">Cancel</button><button class="btn" id="f-save" value="save">Save loaf</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=seed=>{let s=Math.abs(Math.floor(seed))%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647};
+const hash=str=>{let h=7;for(const c of String(str))h=(h*31+c.charCodeAt(0))%2147483647;return h};
+const r1=n=>Math.round(n*10)/10;
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''};
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+':'+pad(m)+':'+pad(s%60):pad(m)+':'+pad(s%60)};
+const hm=ms=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const loafSvg=on=>`<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 19C2 9 8 4 16 4s14 5 14 15c0 2-3 3-14 3S2 21 2 19z" fill="${on?'#d9903f':'none'}" stroke="${on?'#8a4a20':'currentColor'}" stroke-width="2" opacity="${on?1:.35}"/>${on?'<path d="M10 8c4 2 7 6 8 11" stroke="#fbe7c4" stroke-width="2" fill="none" stroke-linecap="round"/>':''}</svg>`;
+let toastFn=null,toastTimer=0;
+function toast(msg,undo){$('#toast-t').textContent=msg;$('#toast-b').hidden=!undo;toastFn=undo;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,6000)}
+$('#toast-b').onclick=()=>{toastFn&&toastFn();$('#toast').hidden=true};
+
+/* ---------- calculator ---------- */
+const CF=['bread','ww','rye','water','starter','sh','salt'];
+const PRESETS=[['First loaf',{bread:450,ww:50,rye:0,water:325,starter:100,sh:100,salt:10}],['Country loaf',{bread:400,ww:100,rye:0,water:350,starter:100,sh:100,salt:10}],['Open crumb',{bread:450,ww:50,rye:0,water:400,starter:100,sh:100,salt:11}],['Rye blend',{bread:300,ww:100,rye:100,water:360,starter:100,sh:100,salt:11}]];
+let C=Object.assign({},PRESETS[1][1],store.get('ss.calc',{}));
+const calcN=()=>{const sf=C.starter/(1+C.sh/100),sw=C.starter-sf,main=C.bread+C.ww+C.rye,flour=main+sf,water=C.water+sw;return{sf,sw,main,flour,water,hyd:flour?water/flour*100:0,inoc:main?C.starter/main*100:0,salt:flour?C.salt/flour*100:0,whole:flour?(C.ww+C.rye+0)/flour*100:0,dough:main+C.water+C.starter+C.salt}};
+const word=h=>h<65?'Stiff and easy to handle, bagel country.':h<72?'Friendly to shape, with a soft, even crumb.':h<78?'A classic country loaf: open crumb, still easy to shape.':h<85?'Wet and lively. Wet your hands and go gentle on the folds.':'Ciabatta territory. It will barely hold a shape.';
+$('#presets').innerHTML=PRESETS.map((p,i)=>`<button class="btn ghost sm" data-p="${i}">${p[0]}</button>`).join('');
+function fillCalc(){CF.forEach(k=>$('#c-'+k).value=r1(C[k]))}
+function readCalc(){CF.forEach(k=>{const v=num($('#c-'+k).value);C[k]=v!=null&&v>=0?v:0});store.set('ss.calc',C)}
+function renderCalc(){
+  const n=calcN();
+  $('#hyd-big').textContent=Math.round(n.hyd)+'%';$('#hyd-word').textContent=word(n.hyd);
+  const st=[['Total flour',Math.round(n.flour)+' g'],['Total water',Math.round(n.water)+' g'],['Starter',r1(n.inoc)+'%'],['Salt',r1(n.salt)+'%'],['Whole grain',Math.round(n.whole)+'%'],['Dough weight',Math.round(n.dough)+' g']];
+  $('#c-stats').innerHTML=st.map(s=>`<div class="stat"><small>${s[0]}</small><strong>${s[1]}</strong></div>`).join('');
+  const m=n.main||1,rows=[['Bread flour',C.bread],['Whole wheat',C.ww],['Rye',C.rye],['Water',C.water],['Starter',C.starter],['Salt',C.salt]];
+  $('#c-table').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r1(r[1])} g</td><td class="n">${r1(r[1]/m*100)}%</td></tr>`).join('')+`<tr><td><b>Dough</b></td><td class="n"><b>${Math.round(n.dough)} g</b></td><td class="n">${r1(n.dough/m*100)}%</td></tr>`;
+  const t=+$('#c-target').value,need=Math.max(0,t/100*n.flour-n.sw);
+  $('#t-out').textContent=t+'%';$('#t-water').textContent=Math.round(need)+' g';
+  drawDough(n.hyd);renderRecipes();
+}
+function drawDough(h){
+  const s=$('#dough');const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  if(h==null)h=calcN().hyd;
+  const k=(Math.min(95,Math.max(55,h))-55)/40,base=H-42,cx=W/2;
+  const w=Math.min(W*.46,320)*(.5+k*.5),ht=Math.min(H*.72,190)*(1-k*.58);
+  const R=rng(11);let dust='',bub='',grain='';
+  for(let i=0;i<70;i++)dust+=`<circle cx="${R()*W}" cy="${base+R()*(H-base)}" r="${.6+R()*1.6}" fill="#fffaf0" opacity="${.4+R()*.5}"/>`;
+  for(let i=0;i<6;i++)grain+=`<path d="M0 ${base+8+i*7} Q ${W/2} ${base+4+i*7+R()*6} ${W} ${base+8+i*7}" stroke="#9c6a3a" stroke-width="1" fill="none" opacity=".35"/>`;
+  const nb=2+Math.round(k*12),R2=rng(5);
+  for(let i=0;i<nb;i++){const a=(R2()-.5)*1.6*w,y=base-ht*(.2+R2()*.6)*(1-Math.abs(a)/w*.6);bub+=`<circle cx="${cx+a}" cy="${y}" r="${2+R2()*(3+k*6)}" fill="#fff6e3" stroke="#d4b07a" stroke-width="1.2" opacity=".9"/>`}
+  const p=(sx,sy)=>`M${cx-w*sx} ${base}C${cx-w*sx} ${base-ht*sy*.9} ${cx-w*sx*.45} ${base-ht*sy} ${cx} ${base-ht*sy}C${cx+w*sx*.45} ${base-ht*sy} ${cx+w*sx} ${base-ht*sy*.9} ${cx+w*sx} ${base}Z`;
+  s.innerHTML=`<defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeed2"/><stop offset="1" stop-color="#e2c48f"/></linearGradient><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8925a"/><stop offset="1" stop-color="#a8743d"/></linearGradient></defs>
+  <rect x="0" y="${base-4}" width="${W}" height="${H-base+4}" fill="url(#wd)"/>${grain}
+  <ellipse cx="${cx+8}" cy="${base+2}" rx="${w*1.02}" ry="${8+k*4}" fill="#6b3a12" opacity=".35"/>
+  <path d="${p(1,1)}" fill="url(#dg)" stroke="#c9a46a" stroke-width="1.5"/>
+  <path d="${p(.42,.78)}" fill="#fffaf0" opacity=".4" transform="translate(${-w*.3} 0)"/>
+  ${bub}${dust}`;
+}
+$('#v-calc').addEventListener('input',e=>{if(e.target.id==='c-target'){renderCalc();return}if(e.target.id&&e.target.id.startsWith('c-')){readCalc();renderCalc()}});
+$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;C=Object.assign({},PRESETS[b.dataset.p][1]);store.set('ss.calc',C);fillCalc();renderCalc()};
+$$('[data-scale]').forEach(b=>b.onclick=()=>{const f=+b.dataset.scale;['bread','ww','rye','water','starter','salt'].forEach(k=>C[k]=r1(C[k]*f));store.set('ss.calc',C);fillCalc();renderCalc()});
+$('#t-use').onclick=()=>{const n=calcN();C.water=Math.round(Math.max(0,+$('#c-target').value/100*n.flour-n.sw));store.set('ss.calc',C);fillCalc();renderCalc();toast('Water set to '+C.water+' g')};
+const calcRO=new ResizeObserver(()=>drawDough());calcRO.observe($('#dough'));
+
+/* ---------- timers ---------- */
+let T=Object.assign({sets:4,interval:30,done:0,end:null,left:null,rung:false,bulk:null,temp:76,unit:'°F',list:[]},store.get('ss.timers',{}));
+const saveT=()=>store.set('ss.timers',T);
+const QP=[['Autolyse',45],['Bench rest',30],['Final proof',60],['Bake, lid on',20],['Bake, lid off',25],['Cool before slicing',60]];
+$('#qt-pre').innerHTML=QP.map((q,i)=>`<button class="btn ghost sm" data-q="${i}">${q[0]} · ${q[1]}m</button>`).join('');
+let actx=null,alarms=[],beepT=0;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+addEventListener('pointerdown',unlockAudio);
+function tone(f,d,v=.15){if(!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+function ringLoop(){clearTimeout(beepT);if(!alarms.length)return;tone(880,.18);setTimeout(()=>tone(1175,.25),200);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beepT=setTimeout(ringLoop,1400)}
+function alarm(key,title,sub){if(alarms.some(a=>a.key===key))return;alarms.push({key,title,sub});showAlarm();ringLoop();
+  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:sub,icon:'icon-192.png'})}catch(e){}}
+function showAlarm(){const a=alarms[0];$('#alarm').hidden=!a;if(a){$('#al-t').textContent=a.title;$('#al-s').textContent=a.sub}}
+$('#al-x').onclick=()=>{const a=alarms.shift();if(a&&a.key.startsWith('t:')){T.list=T.list.filter(t=>'t:'+t.id!==a.key);saveT();renderTimers()}showAlarm();if(!alarms.length)clearTimeout(beepT)};
+function clearAlarm(key){alarms=alarms.filter(a=>a.key!==key);showAlarm()}
+const bulkHours=()=>{let t=num($('#b-temp').value);if(t==null)return null;if(T.unit==='°F')t=(t-32)*5/9;const X=[20,22,24,26,28],Y=[8,6.5,5,4,3.5];if(t<=20)return 8;if(t>=28)return 3.5;for(let i=0;i<4;i++)if(t<=X[i+1])return Y[i]+(Y[i+1]-Y[i])*(t-X[i])/2;return 5};
+function renderTimers(){
+  const now=Date.now(),iv=T.interval*60000;
+  const remain=T.end!=null?T.end-now:T.left!=null?T.left:iv;
+  const ringing=T.end!=null&&remain<=0,all=T.done>=T.sets;
+  $('#o-sets').textContent=T.sets;$('#o-int').textContent=T.interval+' min';
+  $('#d-time').textContent=all?'Done':ringing?'Fold!':mmss(remain);
+  $('#d-top').textContent=all?'All '+T.sets+' sets':'Next: set '+(T.done+1);
+  $('#d-sub').textContent=all?'let it bulk':ringing?'time to fold':T.end!=null?'counting down':T.left!=null?'paused':'ready';
+  $('#dial').style.setProperty('--p',all?1:Math.min(1,Math.max(0,1-remain/iv)));
+  $('#dial').classList.toggle('ring',ringing);
+  $('#folds').innerHTML=Array.from({length:T.sets},(_,i)=>`<button class="fold${i<T.done?' on':''}" data-f="${i}" aria-label="Set ${i+1}${i<T.done?' done':''}">${i+1}</button>`).join('');
+  $('#sf-go').textContent=T.end!=null&&!ringing?'Pause':T.left!=null?'Resume':'Start';
+  $('#sf-go').disabled=all||ringing;$('#sf-go').style.opacity=all||ringing?.5:1;
+  if(T.bulk){$('#bulk-el').textContent=hm(now-T.bulk)+' in bulk';$('#bulk-since').textContent='Started at '+new Date(T.bulk).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('#bulk-btn').textContent='Reset bulk clock'}
+  else{$('#bulk-el').textContent='Not started';$('#bulk-since').textContent='Starts with your first fold timer, or tap the button.';$('#bulk-btn').textContent='Start bulk clock'}
+  const bh=bulkHours();$('#bulk-est').innerHTML=bh?`About <b>${r1(bh)} h</b> at this temperature with ~20% starter. Watch the dough, not the clock: look for 50 to 75% rise, a domed top and bubbles on the sides.`:'';
+  $('#qt-list').innerHTML=T.list.length?T.list.map(t=>{const r=t.end!=null?t.end-now:t.left,done=r<=0;return`<div class="tim${done?' done':''}"><div><div style="font-weight:800">${esc(t.name)}</div><b>${done?'Done!':mmss(r)}</b></div><button class="btn ghost sm" data-tp="${t.id}">${done?'Clear':t.end!=null?'Pause':'Resume'}</button><button class="btn ghost sm" data-tx="${t.id}" aria-label="Remove">✕</button><div class="bar"><i style="width:${Math.min(100,Math.max(0,(1-r/t.dur)*100))}%"></i></div></div>`}).join(''):'<div class="empty">No timers running. Tap a preset to start one.</div>';
+}
+function headerChip(){
+  const now=Date.now();let best=null;
+  if(T.end!=null&&T.done<T.sets)best={n:'Fold '+(T.done+1),r:T.end-now};
+  T.list.forEach(t=>{if(t.end!=null&&(!best||t.end-now<best.r))best={n:t.name,r:t.end-now}});
+  const c=$('#hchip');c.hidden=!best;if(best)c.textContent=best.r<=0?best.n+' now!':best.n+' in '+mmss(best.r);
+}
+function tick(){
+  const now=Date.now();
+  if(T.end!=null&&T.end<=now&&!T.rung&&T.done<T.sets){T.rung=true;saveT();alarm('sf','Fold time!','Do set '+(T.done+1)+' of '+T.sets+', then tap Fold done.')}
+  T.list.forEach(t=>{if(t.end!=null&&t.end<=now&&!t.rung){t.rung=true;saveT();alarm('t:'+t.id,t.name+' is done',t.dur/60000+' minute timer finished.')}});
+  headerChip();if(!$('#v-timers').hidden)renderTimers();
+}
+$('#v-timers').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const now=Date.now();
+  if(b.dataset.st){const k=b.dataset.st,d=+b.dataset.d;T[k]=k==='sets'?Math.min(8,Math.max(1,T[k]+d)):Math.min(120,Math.max(5,T[k]+d));if(k==='sets')T.done=Math.min(T.done,T.sets)}
+  else if(b.id==='sf-go'){if(T.end!=null){T.left=Math.max(0,T.end-now);T.end=null}else{if(!T.bulk)T.bulk=now;T.end=now+(T.left??T.interval*60000);T.left=null;T.rung=false}}
+  else if(b.id==='sf-fold'){if(!T.bulk)T.bulk=now;T.done=Math.min(T.sets,T.done+1);clearAlarm('sf');T.rung=false;T.left=null;T.end=T.done<T.sets?now+T.interval*60000:null}
+  else if(b.id==='sf-reset'){T.done=0;T.end=null;T.left=null;T.rung=false;clearAlarm('sf')}
+  else if(b.dataset.f!=null){const i=+b.dataset.f;T.done=i<T.done?i:i+1}
+  else if(b.id==='bulk-btn'){T.bulk=T.bulk?null:now}
+  else if(b.dataset.q!=null){const q=QP[b.dataset.q];T.list.push({id:now,name:q[0],dur:q[1]*60000,end:now+q[1]*60000,left:null,rung:false})}
+  else if(b.dataset.tp){const t=T.list.find(x=>x.id==b.dataset.tp);if(t){const r=t.end!=null?t.end-now:t.left;if(r<=0){T.list=T.list.filter(x=>x!==t);clearAlarm('t:'+t.id)}else if(t.end!=null){t.left=r;t.end=null}else{t.end=now+t.left;t.left=null}}}
+  else if(b.dataset.tx){T.list=T.list.filter(x=>x.id!=b.dataset.tx);clearAlarm('t:'+b.dataset.tx)}
+  else return;
+  saveT();renderTimers();headerChip();
+});
+$('#qt-form').onsubmit=e=>{e.preventDefault();const m=num($('#qt-min').value);if(!m||m<=0)return;const now=Date.now();T.list.push({id:now,name:$('#qt-name').value.trim()||m+' min timer',dur:m*60000,end:now+m*60000,left:null,rung:false});$('#qt-name').value='';saveT();renderTimers()};
+$('#b-temp').value=T.temp;$('#b-unit').value=T.unit;
+$('#b-temp').oninput=()=>{T.temp=num($('#b-temp').value);saveT();renderTimers()};
+$('#b-unit').onchange=()=>{const v=num($('#b-temp').value),u=$('#b-unit').value;if(v!=null&&u!==T.unit)$('#b-temp').value=Math.round(u==='°C'?(v-32)*5/9:v*9/5+32);T.unit=u;T.temp=num($('#b-temp').value);saveT();renderTimers()};
+let lock=null;
+async function wake(on){try{if(on){lock=await navigator.wakeLock.request('screen');$('#wake').textContent='Screen stays on';lock.addEventListener('release',()=>{if(!document.hidden)$('#wake').textContent='Keep screen on'})}else{await lock?.release();lock=null;$('#wake').textContent='Keep screen on'}}catch(e){toast('This browser can’t keep the screen on')}}
+$('#wake').onclick=()=>wake(!lock);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lock){wake(true)}if(document.hidden)game.pause()});
+if(window.Notification&&Notification.permission==='default'){$('#notif').hidden=false;$('#notif').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}$('#notif').hidden=true}}
+
+/* ---------- crumb log ---------- */
+const EX=[
+ {id:'ex1',ex:true,name:'Country loaf #12',date:'2026-11-29',flours:'80% bread, 20% whole wheat',hyd:75,inoc:20,bulk:5.5,proof:14,temp:'500°F lid on 20 min, 450°F lid off 25 min',rating:4,notes:'Great oven spring and the ear finally opened. Crumb a little tight near the base, so try 30 more minutes of bulk.'},
+ {id:'ex2',ex:true,name:'High-hydration experiment',date:'2026-11-22',flours:'90% bread, 10% rye',hyd:82,inoc:18,bulk:6,proof:16,temp:'500°F lid on 20 min, 460°F lid off 22 min',rating:3,notes:'Big glossy holes but it spread on the peel. Shape tighter and use more rice flour in the banneton.'},
+ {id:'ex3',ex:true,name:'Jalapeño cheddar',date:'2026-11-15',flours:'85% bread, 15% whole wheat',hyd:72,inoc:20,bulk:5,proof:12,temp:'475°F lid on 20 min, 450°F lid off 25 min',rating:5,notes:'Laminated in the add-ins on the second fold. Cheese pockets everywhere. Making this again.'}];
+let L=store.get('ss.log',null);if(!Array.isArray(L))L=EX.slice();
+const saveL=()=>store.set('ss.log',L);
+let rating=0,editId=null;
+function crumbSvg(e){
+  const R=rng(hash(e.id)),h=Math.min(95,Math.max(55,+e.hyd||70)),k=(h-55)/40;let holes='';
+  for(let i=0;i<10+Math.round(k*16);i++){const x=30+R()*100,y=35+R()*45,dx=(x-80)/55,dy=(y-80)/50;if(dx*dx+dy*dy>.75)continue;holes+=`<ellipse cx="${x}" cy="${y}" rx="${1.5+R()*(2+k*7)}" ry="${1.2+R()*(1.5+k*4)}" fill="#c9a36a" opacity=".8"/>`}
+  return `<svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="92" rx="72" ry="6" fill="rgba(90,45,10,.18)"/><path d="M10 86C10 44 40 16 80 16s70 28 70 70z" fill="#8a4a20"/><path d="M18 84C18 50 44 24 80 24s62 26 62 60z" fill="#f6e6c6"/>${holes}</svg>`;
+}
+function renderLog(){
+  const q=$('#l-q').value.trim().toLowerCase(),so=$('#l-sort').value;
+  let v=L.filter(e=>!q||[e.name,e.flours,e.notes,e.temp].join(' ').toLowerCase().includes(q));
+  v.sort(so==='rate'?(a,b)=>(b.rating||0)-(a.rating||0):so==='hyd'?(a,b)=>(+b.hyd||0)-(+a.hyd||0):(a,b)=>String(b.date).localeCompare(String(a.date)));
+  $('#l-cards').innerHTML=v.length?v.map(e=>`<article class="card"><div class="slice">${e.ex?'<span class="tag">Example</span>':''}${crumbSvg(e)}</div><div class="body">
+   <div class="row" style="justify-content:space-between"><h3>${esc(e.name)}</h3><span class="loaves" aria-label="${+e.rating||0} of 5">${[1,2,3,4,5].map(i=>loafSvg(i<=e.rating)).join('')}</span></div>
+   <span class="small">${esc(fmtDate(e.date))}${e.flours?' · '+esc(e.flours):''}</span>
+   <dl><div><dt>Hydration</dt><dd>${e.hyd!=null&&e.hyd!==''?esc(e.hyd)+'%':'–'}</dd></div><div><dt>Starter</dt><dd>${e.inoc!=null&&e.inoc!==''?esc(e.inoc)+'%':'–'}</dd></div><div><dt>Bulk</dt><dd>${e.bulk!=null&&e.bulk!==''?esc(e.bulk)+' h':'–'}</dd></div><div><dt>Cold proof</dt><dd>${e.proof!=null&&e.proof!==''?esc(e.proof)+' h':'–'}</dd></div></dl>
+   ${e.temp?`<p class="small">${esc(e.temp)}</p>`:''}${e.notes?`<p>${esc(e.notes)}</p>`:''}
+   <div class="row" style="margin-top:auto"><button class="btn ghost sm" data-ed="${esc(e.id)}">Edit</button><button class="btn ghost sm" data-del="${esc(e.id)}">Delete</button></div></div></article>`).join(''):`<div class="empty" style="grid-column:1/-1">${L.length?'No loaves match that search.':'No loaves yet. Tap "New bake" after your next bake.'}</div>`;
+  const rated=L.filter(e=>e.rating),avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0,top=rated.slice().sort((a,b)=>b.rating-a.rating||String(b.date).localeCompare(String(a.date)))[0];
+  const good=L.filter(e=>e.rating>=4&&+e.hyd),gh=good.length?good.reduce((s,e)=>s+ +e.hyd,0)/good.length:null;
+  $('#l-stats').innerHTML=[['Loaves logged',L.length],['Average rating',avg?r1(avg)+' / 5':'–'],['Best loaf',top?esc(top.name):'–'],['Sweet-spot hydration',gh?Math.round(gh)+'%':'–']].map(s=>`<div class="stat"><small>${s[0]}</small><strong style="${String(s[1]).length>14?'font-size:17px;white-space:normal':''}">${s[1]}</strong></div>`).join('');
+  $('#l-exnote').hidden=!L.some(e=>e.ex);
+}
+function setRating(r){rating=r;$('#f-rate').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" aria-label="${i} of 5" aria-pressed="${i<=r}">${loafSvg(i<=r)}</button>`).join('')}
+$('#f-rate').onclick=e=>{const b=e.target.closest('[data-r]');if(b)setRating(+b.dataset.r===rating?0:+b.dataset.r)};
+const FF=['name','date','flours','hyd','inoc','bulk','proof','temp','notes'];
+function openForm(e){editId=e&&e.id||null;$('#f-title').textContent=editId?'Edit loaf':'New bake';FF.forEach(k=>$('#f-'+k).value=e&&e[k]!=null?e[k]:'');if(!$('#f-date').value)$('#f-date').value=today();setRating(e&&e.rating||0);try{$('#dlg').showModal()}catch(x){$('#dlg').setAttribute('open','')}}
+$('#l-new').onclick=()=>openForm(null);
+$('#f-cancel').onclick=()=>$('#dlg').close();
+$('#l-form').onsubmit=ev=>{ev.preventDefault();const o={};FF.forEach(k=>o[k]=$('#f-'+k).value.trim());['hyd','inoc','bulk','proof'].forEach(k=>o[k]=o[k]===''?'':num(o[k]));o.rating=rating;o.name=o.name||'Untitled loaf';
+  if(editId){const i=L.findIndex(x=>x.id===editId);if(i>=0)L[i]=Object.assign({},L[i],o,{ex:false})}else L.unshift(Object.assign({id:'b'+Date.now(),saved:Date.now()},o));
+  saveL();$('#dlg').close();renderLog();toast(editId?'Loaf updated':'Loaf saved to the log')};
+$('#l-cards').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ed){openForm(L.find(x=>x.id===b.dataset.ed))}
+  if(b.dataset.del){const i=L.findIndex(x=>x.id===b.dataset.del);if(i<0)return;const [gone]=L.splice(i,1);saveL();renderLog();toast('Deleted '+gone.name,()=>{L.splice(i,0,gone);saveL();renderLog()})}};
+$('#l-q').oninput=renderLog;$('#l-sort').onchange=renderLog;
+$('#l-clear').onclick=()=>{const old=L.slice();L=L.filter(e=>!e.ex);saveL();renderLog();toast('Examples cleared',()=>{L=old;saveL();renderLog()})};
+$('#c-log').onclick=()=>{const n=calcN(),f=n.main||1,parts=[['bread',C.bread],['whole wheat',C.ww],['rye',C.rye]].filter(p=>p[1]>0).map(p=>Math.round(p[1]/f*100)+'% '+p[0]);openForm({name:'',date:today(),flours:parts.join(', '),hyd:r1(n.hyd),inoc:r1(n.inoc)})};
+$('#bk-copy').onclick=async()=>{const txt=JSON.stringify(L);try{await navigator.clipboard.writeText(txt);toast('Backup copied. Paste it in your notes app.')}catch(e){$('#bk-text').value=txt;$('#bk-text').select();toast('Select the text below and copy it')}};
+$('#bk-load').onclick=()=>{try{const a=JSON.parse($('#bk-text').value);if(!Array.isArray(a)||a.some(x=>!x||typeof x!=='object'||!x.id))throw 0;const old=L;L=a;saveL();renderLog();$('#bk-text').value='';toast('Restored '+a.length+' loaves',()=>{L=old;saveL();renderLog()})}catch(e){toast('That doesn’t look like a crumb log backup')}};
+
+/* ---------- recipes ---------- */
+const RC=[
+ {n:'Jalapeño cheddar',k:'Savory',c:['#f2a93b','#3e8e3e','#f6d36b'],a:[['Sharp cheddar, cubed',20],['Pickled jalapeños, drained',8]],w:'Laminate in after the first set of folds.',t:'Cubes, not shreds: they melt into pockets instead of disappearing. Pat the jalapeños very dry.'},
+ {n:'Kalamata and rosemary',k:'Savory',c:['#4b2a3f','#6a8f4e'],a:[['Kalamata olives, halved',15],['Fresh rosemary, chopped',1]],w:'Laminate in after the first set of folds.',t:'Olives are salty, so drop the salt to about 1.8%.'},
+ {n:'Roasted garlic and parmesan',k:'Savory',c:['#f0d9a0','#e8c45a'],a:[['Roasted garlic cloves',8],['Parmesan, grated',10]],w:'Garlic during lamination; dust extra parmesan in the banneton.',t:'Roast whole heads at 400°F for 40 minutes, wrapped in foil with a little oil.'},
+ {n:'Sun-dried tomato and basil',k:'Savory',c:['#b3311f','#3f7a3a'],a:[['Oil-packed sun-dried tomatoes',12],['Dried basil',1]],w:'Laminate in after the first set of folds.',t:'Blot the oil off; too much fat slows the rise.'},
+ {n:'Everything bagel crust',k:'Savory',c:['#2a2018','#efe6d2','#c98a3a'],a:[['Everything seasoning, in dough',1],['Everything seasoning, crust',3]],w:'Roll the shaped loaf on a damp towel, then in seasoning, before the banneton.',t:'Skip the rice flour on top so the seeds stick.'},
+ {n:'Deli rye with caraway',k:'Savory',c:['#7a5a3a','#3b2b1d'],a:[['Swap flour for rye',20],['Caraway seeds',1.5],['Extra water',3]],w:'Add caraway at the mix.',t:'Rye ferments faster and gets sticky. Shorten bulk and handle it with wet hands.'},
+ {n:'Cinnamon raisin swirl',k:'Sweet',c:['#4a2416','#b5652c','#e7c08a'],a:[['Raisins, soaked',20],['Cinnamon',1.5],['Sugar',6]],w:'Raisins at the first fold; sprinkle cinnamon sugar on the dough before shaping and roll it up.',t:'Soak raisins 15 minutes so they don’t steal water from the dough.'},
+ {n:'Chocolate cherry',k:'Sweet',c:['#3a1f14','#9b1b30','#6b3b20'],a:[['Dark chocolate chunks',15],['Dried cherries',12],['Cocoa powder',3]],w:'Cocoa at the mix (add 3% more water). Chunks and cherries at lamination.',t:'Bake at 450°F rather than 500°F so the chocolate doesn’t scorch on the crust.'},
+ {n:'Cranberry walnut',k:'Sweet',c:['#a3192c','#8a5a32'],a:[['Dried cranberries',15],['Toasted walnuts',15]],w:'Laminate in after the first set of folds.',t:'Toast walnuts 8 minutes at 350°F. It’s the difference between good and great.'},
+ {n:'Honey oat',k:'Sweet',c:['#e3c27a','#c8913a'],a:[['Rolled oats',15],['Water to soak oats',15],['Honey',5]],w:'Soak oats overnight; add with honey at the mix.',t:'Roll the shaped loaf in oats for a pretty crust.'},
+ {n:'Discard crackers',k:'Discard',fix:true,c:['#e9cf95','#6a8f4e','#2a2018'],a:[['Sourdough discard','240 g'],['Melted butter or olive oil','60 g'],['Dried herbs','2 tsp'],['Flaky salt','to top']],w:'Spread paper-thin on parchment, score into squares, bake 325°F for 40 to 50 minutes.',t:'Rotate the pan halfway. Pull them when the centers are golden, not just the edges.'},
+ {n:'Discard pancakes',k:'Discard',fix:true,c:['#f0c879','#8a4a20'],a:[['Sourdough discard','240 g'],['Egg','1'],['Sugar','15 g'],['Baking soda','½ tsp'],['Melted butter','30 g'],['Salt','pinch']],w:'Whisk everything, rest 5 minutes until bubbly, then cook on a buttered pan.',t:'The baking soda reacts with the acid in the discard. That’s the fluff.'}];
+let rKind=store.get('ss.rkind','All');
+function sliceSvg(r,seed){const R=rng(seed);let d='';for(let i=0;i<34;i++){const c=r.c[i%r.c.length];d+=`<ellipse cx="${R()*300}" cy="${12+R()*76}" rx="${3+R()*7}" ry="${2+R()*5}" fill="${c}" opacity=".9"/>`}return `<svg viewBox="0 0 300 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="96" fill="#f3e2c0"/>${d}</svg>`}
+function renderRecipes(){
+  const fl=Math.round(calcN().flour)||500;
+  $('#r-lede').textContent=`Amounts are scaled to the ${fl} g of flour in your hydration tab, using baker's percentages. Change the formula there and these follow.`;
+  $('#r-chips').innerHTML=['All','Savory','Sweet','Discard'].map(k=>`<button data-k="${k}" aria-pressed="${k===rKind}">${k}</button>`).join('');
+  $('#r-cards').innerHTML=RC.filter(r=>rKind==='All'||r.k===rKind).map((r,i)=>`<article class="rc"><div class="slice">${sliceSvg(r,hash(r.n))}</div><div class="body"><span class="kind">${r.k}</span><h3>${r.n}</h3><ul>${r.a.map(a=>`<li><span>${a[0]}</span><b>${r.fix?a[1]:Math.round(fl*a[1]/100)+' g'}${r.fix?'':` <span class="small">${a[1]}%</span>`}</b></li>`).join('')}</ul><div class="when">${r.w}</div><div class="tip">${r.t}</div></div></article>`).join('');
+}
+$('#r-chips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;rKind=b.dataset.k;store.set('ss.rkind',rKind);renderRecipes()};
+
+/* ---------- game ---------- */
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
+const game=(()=>{
+  const cv=$('#cv'),ctx=cv.getContext('2d'),LW=360,LH=540,JY=LH-58;
+  const KINDS=[{k:'flour',p:.36,pts:1},{k:'water',p:.3,pts:1},{k:'wheat',p:.08,pts:5},{k:'fly',p:.14,bad:1},{k:'mold',p:.12,bad:1}];
+  let st='ready',score=0,lives=3,level=0,items=[],pops=[],jx=180,keys={},spawn=0,last=0,raf=0,flash=0,newBest=false,best=+store.get('ss.best',0)||0,plays=+store.get('ss.plays',0)||0,name=store.get('ss.starter','Clint Yeastwood');
+  const R=Math.random;
+  $('#g-name').value=name;$('#g-name').oninput=e=>{name=e.target.value.trim()||'Starter';store.set('ss.starter',name);draw()};
+  const stats=()=>{$('#g-best').textContent=best;$('#g-plays').textContent=plays};
+  function pick(){let r=R();for(const k of KINDS){if((r-=k.p)<0)return k}return KINDS[0]}
+  function resize(){const box=cv.parentElement;const avail=Math.max(260,innerHeight-(innerWidth<=760?190:200));const w=Math.min(box.clientWidth-16,avail*LW/LH,440);if(w<=0)return;const dpr=Math.min(3,devicePixelRatio||1);cv.style.width=w+'px';cv.style.height=w*LH/LW+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(w*LH/LW*dpr);ctx.setTransform(cv.width/LW,0,0,cv.height/LH,0,0);draw()}
+  function sprite(it){const{x,y}=it;ctx.save();ctx.translate(x,y);ctx.rotate(it.rot||0);
+    if(it.k==='flour'){ctx.fillStyle='rgba(80,40,10,.18)';ctx.beginPath();ctx.ellipse(3,18,14,4,0,0,7);ctx.fill();ctx.fillStyle='#f6eedd';ctx.strokeStyle='#b98f55';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-14,16);ctx.lineTo(-11,-10);ctx.quadraticCurveTo(0,-15,11,-10);ctx.lineTo(14,16);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e09a2d';ctx.fillRect(-10,0,20,7);ctx.fillStyle='#b98f55';ctx.fillRect(-6,-16,12,4)}
+    else if(it.k==='water'){ctx.fillStyle='#3d97d6';ctx.beginPath();ctx.moveTo(0,-17);ctx.bezierCurveTo(8,-5,13,2,13,7);ctx.arc(0,7,13,0,Math.PI);ctx.bezierCurveTo(-13,2,-8,-5,0,-17);ctx.fill();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.ellipse(-5,5,3,6,.4,0,7);ctx.fill()}
+    else if(it.k==='wheat'){ctx.strokeStyle='#c98a1a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-16);ctx.stroke();ctx.fillStyle='#f0b232';for(let i=0;i<4;i++){for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*5,-12+i*7,4,7,s*.5,0,7);ctx.fill()}}ctx.beginPath();ctx.ellipse(0,-19,3.5,6,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(-6,-14,2,0,7);ctx.fill()}
+    else if(it.k==='fly'){ctx.fillStyle='rgba(200,220,240,.7)';ctx.beginPath();ctx.ellipse(-7,-8,8,5,-.6+Math.sin(it.y/3)*.3,0,7);ctx.ellipse(7,-8,8,5,.6-Math.sin(it.y/3)*.3,0,7);ctx.fill();ctx.fillStyle='#3a2a20';ctx.beginPath();ctx.ellipse(0,2,7,10,0,0,7);ctx.fill();ctx.fillStyle='#d2412a';ctx.beginPath();ctx.arc(-4,-7,3,0,7);ctx.arc(4,-7,3,0,7);ctx.fill()}
+    else{ctx.fillStyle='#4f8f3a';for(const[a,b,r]of[[-6,2,9],[6,0,10],[0,-7,9],[2,7,8]]){ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()}ctx.fillStyle='#9bd07a';for(const[a,b]of[[-7,-1],[5,-4],[1,6],[-2,-9]]){ctx.beginPath();ctx.arc(a,b,2.4,0,7);ctx.fill()}}
+    ctx.restore()}
+  function jar(){const w=78,h=92,x=jx-w/2,y=JY-h+40;const fill=Math.min(1,level/20);
+    ctx.fillStyle='rgba(80,40,10,.25)';ctx.beginPath();ctx.ellipse(jx+6,JY+42,w*.6,7,0,0,7);ctx.fill();
+    const lh=(h-18)*(.2+fill*.8);ctx.fillStyle='#f1dfb8';ctx.beginPath();ctx.roundRect(x+5,y+h-lh-4,w-10,lh,8);ctx.fill();
+    ctx.fillStyle='#fff8ea';for(let i=0;i<7;i++){const bx=x+12+((i*37)%(w-24)),by=y+h-10-((i*23)%Math.max(8,lh-10));ctx.beginPath();ctx.arc(bx,by,2+(i%3),0,7);ctx.fill()}
+    ctx.strokeStyle='#d9903f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+4,y+30);ctx.lineTo(x+w-4,y+30);ctx.stroke();
+    ctx.fillStyle='rgba(200,230,245,.35)';ctx.strokeStyle='rgba(90,120,140,.8)';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x+8,y+10,5,h-26);
+    ctx.fillStyle='#fffdf8';ctx.strokeStyle='#8a4a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x+10,y+h-36,w-20,20,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#6b3414';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';let nm=name;while(ctx.measureText(nm).width>w-24&&nm.length>3)nm=nm.slice(0,-2)+'…';ctx.fillText(nm,jx,y+h-26)}
+  function scene(){const g=ctx.createLinearGradient(0,0,0,LH);g.addColorStop(0,'#fbe9c9');g.addColorStop(1,'#f3d6a6');ctx.fillStyle=g;ctx.fillRect(0,0,LW,LH);
+    ctx.strokeStyle='rgba(180,130,70,.18)';ctx.lineWidth=1.5;for(let y=0;y<JY;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(LW,y);ctx.stroke();for(let x=(y/30%2)*30;x<LW;x+=60){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+30);ctx.stroke()}}
+    ctx.fillStyle='#a8743d';ctx.fillRect(0,JY+40,LW,LH-JY-40);ctx.fillStyle='#c8925a';ctx.fillRect(0,JY+40,LW,8)}
+  function hud(){ctx.fillStyle='#6b3414';ctx.font='800 26px "Baloo 2",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(score,14,10);ctx.font='700 13px Nunito,sans-serif';ctx.textAlign='right';ctx.fillText('Best '+best,LW-14,14);
+    for(let i=0;i<3;i++){ctx.globalAlpha=i<lives?1:.25;ctx.fillStyle='#d9903f';ctx.beginPath();ctx.ellipse(LW-24-i*26,44,10,7,0,Math.PI,0);ctx.lineTo(LW-14-i*26,46);ctx.lineTo(LW-34-i*26,46);ctx.fill()}ctx.globalAlpha=1}
+  function card(title,lines){ctx.fillStyle='rgba(255,250,240,.94)';ctx.strokeStyle='#8a4a20';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(40,150,LW-80,170,20);ctx.fill();ctx.stroke();ctx.fillStyle='#6b3414';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 30px "Baloo 2",sans-serif';ctx.fillText(title,LW/2,192);ctx.font='700 15px Nunito,sans-serif';lines.forEach((l,i)=>ctx.fillText(l,LW/2,230+i*24))}
+  function draw(){scene();
+    if(st==='ready'&&!items.length)[[70,110,'flour',.2],[290,90,'wheat',-.3],[120,370,'water',0],[250,350,'fly',0],[60,420,'mold',0],[300,430,'water',0]].forEach(a=>sprite({x:a[0],y:a[1],k:a[2],rot:a[3]}));
+    items.forEach(sprite);jar();
+    pops.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.c;ctx.font='800 18px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText(p.t,p.x,p.y);ctx.globalAlpha=1});
+    if(flash>0){ctx.fillStyle=`rgba(210,65,42,${flash*.35})`;ctx.fillRect(0,0,LW,LH)}
+    hud();
+    if(st==='ready')card('Feed '+(name.length>14?'the starter':name),['Catch flour, water and wheat.','Dodge flies and mold.','Tap to start']);
+    if(st==='paused')card('Paused',['Your starter is resting.','','Tap to resume']);
+    if(st==='over')card(newBest?'New high score!':'Game over',['Score '+score+'  ·  Best '+best,newBest?'Your starter is thriving.':'Your starter got hungry.','Tap to play again'])}
+  function start(){if(st==='paused'){st='play';last=performance.now();raf=requestAnimationFrame(loop);return}st='play';score=0;lives=3;level=0;items=[];pops=[];spawn=0;newBest=false;plays++;store.set('ss.plays',plays);stats();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+  function loop(t){if(st!=='play')return;const dt=Math.min(.05,(t-last)/1000);last=t;
+    if(keys.ArrowLeft)jx-=330*dt;if(keys.ArrowRight)jx+=330*dt;jx=Math.max(40,Math.min(LW-40,jx));
+    spawn-=dt;if(spawn<=0){const k=pick();items.push({...k,x:24+R()*(LW-48),y:-24,vy:120+score*1.5+R()*50,rot:0,vr:(R()-.5)*2});spawn=Math.max(.32,.95-score/180)}
+    for(const it of items){it.y+=it.vy*dt;it.rot+=it.vr*dt;if(it.k==='fly')it.x+=Math.sin(it.y/25)*60*dt;
+      if(!it.gone&&it.y>JY-58&&it.y<JY+10&&Math.abs(it.x-jx)<48){it.gone=1;
+        if(it.bad){lives--;flash=1;tone(180,.3,.2);pops.push({x:it.x,y:it.y-20,t:it.k==='fly'?'Bugs!':'Mold!',c:'#d2412a',l:1});if(lives<=0){over();return}}
+        else{score+=it.pts;level+=it.pts;tone(it.pts>1?990:660,.09,.1);pops.push({x:it.x,y:it.y-20,t:'+'+it.pts,c:'#6b3414',l:1});if(level>=20){level=0;score+=10;tone(1320,.25,.12);pops.push({x:jx,y:JY-90,t:'Bubbly! +10',c:'#e09a2d',l:1.4})}}}}
+    items=items.filter(i=>!i.gone&&i.y<LH+30);pops.forEach(p=>{p.y-=40*dt;p.l-=dt*1.2});pops=pops.filter(p=>p.l>0);flash=Math.max(0,flash-dt*2.5);
+    draw();raf=requestAnimationFrame(loop)}
+  function over(){st='over';if(score>best){best=score;newBest=true;store.set('ss.best',best)}stats();draw()}
+  function pause(){if(st==='play'){st='paused';cancelAnimationFrame(raf);draw()}}
+  const toX=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*LW};
+  cv.addEventListener('pointerdown',e=>{unlockAudio();jx=Math.max(40,Math.min(LW-40,toX(e)));if(st!=='play')start();try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+  cv.addEventListener('pointermove',e=>{if(st==='play')jx=Math.max(40,Math.min(LW-40,toX(e)))});
+  addEventListener('keydown',e=>{if($('#v-game').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){keys[e.key]=1;e.preventDefault()}if(e.key===' '){e.preventDefault();st==='play'?pause():start()}});
+  addEventListener('keyup',e=>keys[e.key]=0);
+  const gro=new ResizeObserver(()=>{if(!$('#v-game').hidden)resize()});gro.observe(cv.parentElement);
+  stats();
+  return{resize,pause,draw};
+})();
+
+/* ---------- routing + boot ---------- */
+const TABS=['calc','timers','log','recipes','game'];
+function show(t){if(!TABS.includes(t))t=store.get('ss.tab','calc');if(!TABS.includes(t))t='calc';store.set('ss.tab',t);
+  $$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===t?'page':'false'));
+  if(t!=='game')game.pause();if(t==='calc')drawDough();if(t==='timers')renderTimers();if(t==='game')game.resize()}
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+fillCalc();renderCalc();renderLog();renderTimers();headerChip();
+show(location.hash.slice(1));
+setInterval(tick,500);tick();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>game.draw());
+if('serviceWorker' in navigator&&window.top===window&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
