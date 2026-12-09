@@ -16,9 +16,12 @@ No build step and no dependencies: edit a file, commit, push, and GitHub Pages u
 | `js/plan.js` | Bake-day planner, "Bake now", and filling in the log from a bake |
 | `js/timers.js` | Fold timers, bulk clock, quick timers, alarms, baking mode |
 | `js/log.js` | Crumb log, charts, backup/restore, shareable loaf cards |
+| `js/fixit.js` | "Fix a problem loaf" troubleshooting guide (the `FIX` list is easy to extend) |
+| `js/yearbread.js` | Year in Bread recap and its share card |
 | `js/recipes.js` | Add-in recipes (the `RC` list is easy to extend) |
 | `js/badges.js` | Badges and the jar styles they unlock |
 | `js/games.js` | Feed the Starter and Score the Loaf |
+| `js/season.js` | Seasonal header decorations and tips. Preview with `?season=christmas` (or `winter`, `spring`, `summer`, `fall`) |
 | `js/main.js` | Welcome note, tab switching and start-up (loaded last) |
 | `sw.js` | Offline support |
 | `fonts/` | Baloo 2 and Nunito, stored locally (Open Font License) |
@@ -28,7 +31,7 @@ The scripts load in the order listed in `index.html` and share one scope, so a f
 ## When you change something
 
 1. Edit the file and open `index.html` in a browser to check it.
-2. In `sw.js`, bump `CACHE` (for example `sourdough-v3` to `sourdough-v4`) so installed copies pick up the change.
+2. In `sw.js`, bump `CACHE` (for example `sourdough-v4` to `sourdough-v5`) so installed copies pick up the change.
 3. If you add a new file, add it to the `SHELL` list in `sw.js` too.
 4. Commit and push.
 

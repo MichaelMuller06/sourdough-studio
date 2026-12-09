@@ -20,12 +20,12 @@ function renderLog(){
    <span class="small">${esc(fmtDate(e.date))}${e.flours?' · '+esc(e.flours):''}</span>
    <dl><div><dt>Hydration</dt><dd>${has(e.hyd)?esc(e.hyd)+'%':'–'}</dd></div><div><dt>Starter</dt><dd>${has(e.inoc)?esc(e.inoc)+'%':'–'}</dd></div><div><dt>Bulk</dt><dd>${has(e.bulk)?esc(e.bulk)+' h':'–'}${has(e.dtemp)?' <span class="small">at '+esc(e.dtemp)+'°F</span>':''}</dd></div><div><dt>Cold proof</dt><dd>${has(e.proof)?esc(e.proof)+' h':'–'}</dd></div></dl>
    ${e.temp?`<p class="small">${esc(e.temp)}</p>`:''}${e.notes?`<p>${esc(e.notes)}</p>`:''}
-   <div class="row" style="margin-top:auto"><button class="btn ghost sm" data-ed="${esc(e.id)}">Edit</button><button class="btn ghost sm" data-sh="${esc(e.id)}">Share</button><button class="btn ghost sm" data-del="${esc(e.id)}">Delete</button></div></div></article>`).join(''):`<div class="empty" style="grid-column:1/-1">${L.length?'No loaves match that search.':'No loaves yet. Tap "New bake" after your next bake.'}</div>`;
+   <div class="row" style="margin-top:auto"><button class="btn ghost sm" data-ed="${esc(e.id)}">Edit</button><button class="btn ghost sm" data-sh="${esc(e.id)}">Share</button><button class="btn ghost sm" data-del="${esc(e.id)}">Delete</button>${+e.rating>0&&+e.rating<=3?`<button class="btn ghost sm" data-fix="${esc(e.id)}">What went wrong?</button>`:''}</div></div></article>`).join(''):`<div class="empty" style="grid-column:1/-1">${L.length?'No loaves match that search.':'No loaves yet. Tap "New bake" after your next bake.'}</div>`;
   const rated=L.filter(e=>e.rating),avg=rated.length?rated.reduce((s,e)=>s+ +e.rating,0)/rated.length:0,top=rated.slice().sort((a,b)=>b.rating-a.rating||String(b.date).localeCompare(String(a.date)))[0];
   const good=L.filter(e=>e.rating>=4&&+e.hyd),gh=good.length?good.reduce((s,e)=>s+ +e.hyd,0)/good.length:null;
   $('#l-stats').innerHTML=[['Loaves logged',L.length],['Average rating',avg?r1(avg)+' / 5':'–'],['Best loaf',top?esc(top.name):'–'],['Sweet-spot hydration',gh?Math.round(gh)+'%':'–']].map(s=>`<div class="stat"><small>${s[0]}</small><strong style="${String(s[1]).length>14?'font-size:17px;white-space:normal':''}">${s[1]}</strong></div>`).join('');
   $('#l-exnote').hidden=!L.some(e=>e.ex);
-  drawCharts();nudge();
+  drawCharts();nudge();if(typeof renderFix==='function'){renderFix();yibNudge()}
 }
 /* charts */
 function nice(lo,hi,n){if(lo===hi){lo-=1;hi+=1}const raw=(hi-lo)/n,mag=10**Math.floor(Math.log10(raw)),step=[1,2,5,10].map(s=>s*mag).find(s=>s>=raw);return{lo:Math.floor(lo/step)*step,hi:Math.ceil(hi/step)*step,step}}
@@ -62,6 +62,7 @@ $('#l-form').onsubmit=ev=>{ev.preventDefault();const o={};FF.forEach(k=>o[k]=$('
 $('#l-cards').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ed)openForm(L.find(x=>x.id===b.dataset.ed));
   if(b.dataset.sh)shareCard(L.find(x=>x.id===b.dataset.sh));
+  if(b.dataset.fix)fixLoaf(L.find(x=>x.id===b.dataset.fix));
   if(b.dataset.del){const i=L.findIndex(x=>x.id===b.dataset.del);if(i<0)return;const [gone]=L.splice(i,1);saveL();renderLog();toast('Deleted '+gone.name,()=>{L.splice(i,0,gone);saveL();renderLog()})}};
 $('#l-q').oninput=renderLog;$('#l-sort').onchange=renderLog;
 $('#l-clear').onclick=()=>{const old=L.slice();L=L.filter(e=>!e.ex);saveL();renderLog();toast('Examples cleared',()=>{L=old;saveL();renderLog()})};
@@ -94,5 +95,7 @@ function shareCard(e){if(!e)return;const cv=document.createElement('canvas');cv.
   st.forEach((s,i)=>{const x=150+i*260;c.fillStyle='#76604f';c.font='700 28px Nunito,sans-serif';c.fillText(s[0],x,1030);c.fillStyle='#3a2412';c.font='800 52px "Baloo 2",sans-serif';c.fillText(String(s[1]),x,1090)});
   if(e.notes){c.fillStyle='#3a2412';c.font='600 32px Nunito,sans-serif';wrapText(c,'“'+e.notes+'”',540,1160,860,42,2)}
   c.fillStyle='#fff3e0';c.font='800 34px "Baloo 2",sans-serif';c.fillText("Baked by Santiago · Sourdough Studio",540,1330);
-  cv.toBlob(b=>{if(!b)return;shareFile=new File([b],'loaf.png',{type:'image/png'});const u=URL.createObjectURL(b);$('#share-img').src=u;$('#share-go').hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));try{$('#share-dlg').showModal()}catch(x){$('#share-dlg').setAttribute('open','')}},'image/png')}
-$('#share-go').onclick=async()=>{try{await navigator.share({files:[shareFile],title:'My loaf'})}catch(e){}};
+  showShare(cv,'My loaf','Share this loaf')}
+let shareTitle='My loaf';
+function showShare(cv,title,head){cv.toBlob(b=>{if(!b)return;shareTitle=title;$('#share-h').textContent=head;shareFile=new File([b],'sourdough.png',{type:'image/png'});const u=URL.createObjectURL(b);$('#share-img').src=u;$('#share-go').hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));try{$('#share-dlg').showModal()}catch(x){$('#share-dlg').setAttribute('open','')}},'image/png')}
+$('#share-go').onclick=async()=>{try{await navigator.share({files:[shareFile],title:shareTitle})}catch(e){}};
